@@ -5,18 +5,24 @@ import {
   HttpStatus,
   Injectable,
 } from '@nestjs/common';
-import { AUTH_HEADER_NAME } from '../constants/cookie';
-import { AuthService } from '../services/auth.service';
 import { Request } from 'express';
+
+import { AUTH_HEADER_NAME } from '../constants/cookie';
+import { JwtPayload } from '../interfaces/jwt-payload.interface';
+import { AuthService } from '../services/auth.service';
+
 
 @Injectable()
 export class TokenGuard implements CanActivate {
   constructor(private readonly authService: AuthService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<Request>();
+    const request =
+      context.switchToHttp().getRequest<Request>();
 
-    const sessionId = request.headers?.[AUTH_HEADER_NAME] as string | undefined;
+    const sessionId = request.headers[
+      AUTH_HEADER_NAME
+    ] as string | undefined;
 
     if (!sessionId) {
       throw new HttpException(
@@ -25,9 +31,9 @@ export class TokenGuard implements CanActivate {
       );
     }
 
-    const userInfo = await this.authService.getUserInfo(sessionId);
+    const user = await this.authService.getUserInfo(sessionId);
 
-    request.user = userInfo;
+    request.user = user;
 
     return true;
   }

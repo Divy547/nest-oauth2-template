@@ -1,8 +1,7 @@
 import { Controller, Get, Req, Res, UseGuards } from '@nestjs/common';
-import { Response } from 'express';
 
 import { GoogleGuard } from '../guards/google.guard';
-import { CustomRequest } from '../types/request.types';
+import { Request, Response } from 'express';
 import { GithubGuard } from '../guards/github.guard';
 import { AuthService } from '../services/auth.service';
 import { TokenGuard } from '../guards/token.guard';
@@ -17,7 +16,7 @@ export class AuthController {
 
   @Get('google/redirect')
   @UseGuards(GoogleGuard)
-  googleAuthRedirect(@Req() req: CustomRequest, @Res() res: Response) {
+  googleAuthRedirect(@Req() req: Request, @Res() res: Response) {
     return this.authService.redirectToAuthUrl(req, res);
   }
 
@@ -27,13 +26,13 @@ export class AuthController {
 
   @Get('github/redirect')
   @UseGuards(GithubGuard)
-  githubAuthRedirect(@Req() req: CustomRequest, @Res() res: Response) {
+  githubAuthRedirect(@Req() req: Request, @Res() res: Response) {
     return this.authService.redirectToAuthUrl(req, res);
   }
 
   @Get('profile')
   @UseGuards(TokenGuard)
-  profile(@Req() req: CustomRequest) {
+  profile(@Req() req: Request) {
     return req.user;
   }
 }

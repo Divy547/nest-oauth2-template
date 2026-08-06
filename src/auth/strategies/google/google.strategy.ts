@@ -3,6 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, Profile } from 'passport-google-oauth20';
 import { ConfigService } from '../../../config/services/config.service';
 import { UserInterface } from '../../interfaces/user.interface';
+import { OAuthProfile } from 'src/auth/interfaces/oauth-profile.interface';
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
@@ -19,7 +20,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     accessToken: string,
     refreshToken: string,
     profile: Profile,
-    done: (error: any, user?: UserInterface) => void,
+    done: (error: any, user?: OAuthProfile) => void,
   ) {
     const { name, emails, photos } = profile;
 
@@ -30,7 +31,9 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       );
     }
 
-    const user: UserInterface = {
+    const user: OAuthProfile = {
+      provider: 'GOOGLE',
+      providerId: profile.id,
       email: emails?.[0].value,
       firstName: name?.givenName,
       lastName: name?.familyName,

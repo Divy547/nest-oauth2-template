@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { TypeOrmModule } from '@nestjs/typeorm';
+
 import { CacheModule } from '@nestjs/cache-manager';
 import { LoggerModule } from 'nestjs-pino';
 import { createKeyv } from '@keyv/redis';
@@ -13,22 +13,23 @@ import { pinoConfig } from '.././config/lib/pino';
 import { throttlerConfig } from '.././config/lib/throttler';
 import { AuthModule } from '../auth/auth.module';
 import { ConfigService } from '../config/services/config.service';
-import { User } from '../auth/entities/user.entity';
+import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [
+    PrismaModule,
     LoggerModule.forRoot(pinoConfig),
     ThrottlerModule.forRoot(throttlerConfig),
-    TypeOrmModule.forRootAsync({
-      useFactory: (configService: ConfigService) => ({
-        ...configService.databaseConfig,
-        type: 'postgres',
-        entities: [User],
-        synchronize: configService.nodeEnv !== 'production',
-      }),
-      inject: [ConfigService],
-      imports: [ConfigModule],
-    }),
+    // TypeOrmModule.forRootAsync({
+    //   useFactory: (configService: ConfigService) => ({
+    //     ...configService.databaseConfig,
+    //     type: 'postgres',
+    //     entities: [User],
+    //     synchronize: configService.nodeEnv !== 'production',
+    //   }),
+    //   inject: [ConfigService],
+    //   imports: [ConfigModule],
+    // }),
     CacheModule.registerAsync({
       useFactory: (configService: ConfigService) => ({
         stores: [createKeyv(configService.redisUri)],

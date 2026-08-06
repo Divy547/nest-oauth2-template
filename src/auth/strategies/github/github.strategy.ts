@@ -3,6 +3,7 @@ import { Strategy, Profile } from 'passport-github2';
 import { ConfigService } from '../../../config/services/config.service';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { UserInterface } from '../../interfaces/user.interface';
+import { OAuthProfile } from 'src/auth/interfaces/oauth-profile.interface';
 
 @Injectable()
 export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
@@ -19,7 +20,7 @@ export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
     accessToken: string,
     refreshToken: string,
     profile: Profile,
-    done: (error: any, user?: UserInterface) => void,
+    done: (error: any, user?: OAuthProfile) => void,
   ) {
     const { name, emails, photos } = profile;
 
@@ -30,7 +31,9 @@ export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
       );
     }
 
-    const user: UserInterface = {
+    const user: OAuthProfile = {
+      provider: 'GITHUB',
+      providerId: profile.id,
       email: emails?.[0].value,
       firstName: name?.givenName,
       lastName: name?.familyName,

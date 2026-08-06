@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { User } from '../entities/user.entity';
-import { UserRepository } from '../repositories/user.repository';
+
+import { User } from 'generated/prisma/client';
+
 import { JwtService } from '@nestjs/jwt';
 import { UserInterface } from '../interfaces/user.interface';
-import { CustomRequest } from '../types/request.types';
+
 import { Response } from 'express';
 import { ConfigService } from '../../config/services/config.service';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
@@ -11,117 +12,93 @@ import { Cache, CACHE_MANAGER } from '@nestjs/cache-manager';
 import { v4 as uuidv4 } from 'uuid';
 import { AUTH_COOKIE_NAME } from '../constants/cookie';
 import { AuthException } from '../exceptions/auth.exception';
+import { UsersService } from 'src/user/user.service';
+import { OAuthProfile } from '../interfaces/oauth-profile.interface';
+import { JwtPayload } from '../interfaces/jwt-payload.interface';
+
+
 
 @Injectable()
 export class AuthService {
   constructor(
     @Inject(CACHE_MANAGER)
     private readonly cacheManager: Cache,
+
     @InjectPinoLogger(AuthService.name)
     private readonly logger: PinoLogger,
-    private readonly userRepository: UserRepository,
+
+    private readonly usersService: UsersService,
+
     private readonly jwtService: JwtService,
+
     private readonly configService: ConfigService,
-  ) {}
+  ) { }
 
-  async createUser(userData: Partial<User>): Promise<User> {
-    try {
-      const user = this.userRepository.createUser(userData);
-
-      return user;
-    } catch (error) {
-      this.logger.error(error, 'Error finding user by email');
-      throw new AuthException();
-    }
-  }
-
-  async login(userData: Partial<UserInterface> | undefined) {
-    if (!userData || !userData.email) {
+  async login(profile: OAuthProfile | undefined) {
+    if (!profile?.email) {
       throw AuthException.emailRequired();
     }
 
-    let user: User | null;
+    let currentUser;
 
     try {
-      user = await this.userRepository.findUserByEmail(userData.email);
+      currentUser =
+        await this.usersService.findOrCreateOAuthUser(profile);
     } catch (error) {
-      this.logger.error(error, 'Error finding user by email');
-      throw new AuthException();
-    }
-
-    let currentUser: User | null = user;
-
-    if (!user) {
-      try {
-        currentUser = await this.userRepository.createUser(userData);
-      } catch (error) {
-        this.logger.error(error, 'Error trying to create user');
-        throw new AuthException();
-      }
-    }
-
-    if (!currentUser) {
-      throw AuthException.userCreatationFailed(userData.email);
-    }
-
-    const token = await this.jwtService.signAsync({
-      email: currentUser.email,
-      id: currentUser.id,
-      firstName: currentUser.firstName,
-      lastName: currentUser.lastName,
-      picture: currentUser.picture,
-    });
-
-    return { accessToken: token };
-  }
-
-  async redirectToAuthUrl(req: CustomRequest, res: Response) {
-    let token: { accessToken: string };
-
-    try {
-      token = await this.login(req?.user);
-    } catch (error) {
-      this.logger.error(error, 'Error during login');
+      this.logger.error(error, 'Failed to authenticate OAuth user');
       throw AuthException.authenticationFailed();
     }
 
-    const uuid = uuidv4();
-    await this.cacheManager.set(uuid, token.accessToken);
+    const payload: JwtPayload = {
+      id: currentUser.id,
+      email: currentUser.email,
+      firstName: currentUser.firstName,
+      lastName: currentUser.lastName,
+      picture: currentUser.picture,
+    };
 
-    res.cookie(AUTH_COOKIE_NAME, uuid, {
+    const token = await this.jwtService.signAsync(payload);
+
+    return {
+      accessToken: token,
+    };
+  }
+
+  async redirectToAuthUrl(profile: OAuthProfile, res: Response) {
+    const token = await this.login(profile);
+
+    const sessionId = uuidv4();
+
+    await this.cacheManager.set(sessionId, token.accessToken);
+
+    res.cookie(AUTH_COOKIE_NAME, sessionId, {
       httpOnly: true,
       secure: this.configService.nodeEnv !== 'development',
     });
 
-    res.redirect(`${this.configService.authRedirectUrl}`);
+    res.redirect(this.configService.authRedirectUrl);
   }
 
-  async getUserInfo(sessionId: string): Promise<Partial<UserInterface>> {
-    const userToken = await this.cacheManager.get<string>(sessionId);
+  async getUserInfo(
+    sessionId: string,
+  ): Promise<JwtPayload> {
+    const userToken =
+      await this.cacheManager.get<string>(sessionId);
 
     if (!userToken) {
       throw AuthException.invalidToken();
     }
 
     try {
-      const userInfo = await this.jwtService.verifyAsync<
-        Partial<UserInterface>
-      >(userToken, {
-        secret: this.configService.jwtSecret,
-      });
+      const userInfo = await this.jwtService.verifyAsync<JwtPayload>(
+        userToken,
+        {
+          secret: this.configService.jwtSecret,
+        },
+      );
 
-      if (!userInfo || !userInfo.email) {
-        throw AuthException.invalidToken();
-      }
-
-      return {
-        email: userInfo.email,
-        firstName: userInfo.firstName,
-        lastName: userInfo.lastName,
-        picture: userInfo.picture,
-      };
-    } catch (error) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+      return userInfo;
+    } catch (error: any) {
       if (error?.name === 'TokenExpiredError') {
         await this.cacheManager.del(sessionId);
         throw AuthException.tokenExpired();
@@ -131,3 +108,4 @@ export class AuthService {
     }
   }
 }
+
