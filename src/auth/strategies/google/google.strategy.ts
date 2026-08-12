@@ -2,7 +2,6 @@ import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, Profile } from 'passport-google-oauth20';
 import { ConfigService } from '../../../config/services/config.service';
-import { UserInterface } from '../../interfaces/user.interface';
 import { OAuthProfile } from 'src/auth/interfaces/oauth-profile.interface';
 
 @Injectable()

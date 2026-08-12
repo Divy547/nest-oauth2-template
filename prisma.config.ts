@@ -3,12 +3,24 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
+const getDatabaseUrl = (): string => {
+  if (process.env.DATABASE_URL) {
+    return process.env.DATABASE_URL;
+  }
+  const host = process.env.DATABASE_HOST || 'localhost';
+  const port = process.env.DATABASE_PORT || '5434';
+  const user = process.env.DATABASE_USER || 'postgres';
+  const password = process.env.DATABASE_PASSWORD || '';
+  const name = process.env.DATABASE_NAME || 'nest_oauth';
+  return `postgresql://${user}:${password}@${host}:${port}/${name}?schema=public`;
+};
+
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    url: getDatabaseUrl(),
   },
 });

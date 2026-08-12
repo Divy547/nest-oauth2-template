@@ -3,8 +3,8 @@ import { ThrottlerModuleOptions } from '@nestjs/throttler';
 export const throttlerConfig: ThrottlerModuleOptions = {
   throttlers: [
     {
-      ttl: 60000,
-      limit: 10,
+      ttl: Number(process.env.THROTTLER_TTL || 60000),
+      limit: Number(process.env.THROTTLER_LIMIT || 10),
     },
   ],
 };

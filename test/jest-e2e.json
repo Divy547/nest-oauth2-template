@@ -6,6 +6,10 @@
   "transform": {
     "^.+\\.(t|j)s$": "ts-jest"
   },
+  "moduleNameMapper": {
+    "^src/(.*)$": "<rootDir>/../src/$1",
+    "^generated/(.*)$": "<rootDir>/../generated/$1"
+  },
   "setupFilesAfterEnv": ["./config/setup-env.ts"],
   "globalSetup": "./config/global-setup.ts",
   "globalTeardown": "./config/global-teardown.ts"

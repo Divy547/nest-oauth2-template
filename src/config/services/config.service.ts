@@ -61,6 +61,25 @@ export class ConfigService {
     return { origins, methods };
   }
 
+  get throttlerConfig() {
+    return {
+      ttl: Number(this.nestConfigService.get<number>('THROTTLER_TTL')) || 60000,
+      limit:
+        Number(this.nestConfigService.get<number>('THROTTLER_LIMIT')) || 10,
+    };
+  }
+
+  get throttlerStrictConfig() {
+    return {
+      ttl:
+        Number(this.nestConfigService.get<number>('THROTTLER_STRICT_TTL')) ||
+        60000,
+      limit:
+        Number(this.nestConfigService.get<number>('THROTTLER_STRICT_LIMIT')) ||
+        5,
+    };
+  }
+
   get googleSecrets(): {
     clientId: string;
     clientSecret: string;
@@ -83,13 +102,14 @@ export class ConfigService {
   get databaseConfig() {
     const host =
       this.nestConfigService.get<string>('DATABASE_HOST') || 'localhost';
-    const port = this.nestConfigService.get<number>('DATABASE_PORT') || 5432;
+    const port =
+      Number(this.nestConfigService.get<number>('DATABASE_PORT')) || 5434;
     const username =
       this.nestConfigService.get<string>('DATABASE_USER') || 'postgres';
     const password =
       this.nestConfigService.get<string>('DATABASE_PASSWORD') || '';
     const database =
-      this.nestConfigService.get<string>('DATABASE_NAME') || 'mydatabase';
+      this.nestConfigService.get<string>('DATABASE_NAME') || 'nest_oauth';
 
     return {
       host,
@@ -98,6 +118,14 @@ export class ConfigService {
       password,
       database,
     };
+  }
+
+  get databaseUrl(): string {
+    const url = this.nestConfigService.get<string>('DATABASE_URL');
+    if (url) return url;
+
+    const { host, port, username, password, database } = this.databaseConfig;
+    return `postgresql://${username}:${password}@${host}:${port}/${database}?schema=public`;
   }
 
   get jwtSecret(): string {
@@ -113,6 +141,8 @@ export class ConfigService {
 
   get redisUri(): string {
     const redisHost = this.nestConfigService.get<string>('REDIS_HOST');
+    const redisPort =
+      this.nestConfigService.get<number | string>('REDIS_PORT') || 6379;
     const redisPassword = this.nestConfigService.get<string>('REDIS_PASSWORD');
 
     if (!redisHost || !redisPassword) {
@@ -120,7 +150,7 @@ export class ConfigService {
       throw ConfigException.redisConfigNotFound();
     }
 
-    const redisUri = `redis://:${redisPassword}@${redisHost}`;
+    const redisUri = `redis://:${redisPassword}@${redisHost}:${redisPort}`;
 
     return redisUri;
   }

@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 
-import { Provider } from 'generated/prisma/enums';
 import { User } from 'generated/prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { OAuthProfile } from 'src/auth/interfaces/oauth-profile.interface';

@@ -8,6 +8,7 @@ describe('auth/guards/google-strategy', () => {
   let strategy: GoogleStrategy;
   let mockConfigService: Partial<ConfigService>;
   const defaultMockProfile = {
+    id: 'google-id',
     name: { givenName: 'John', familyName: 'Doe' },
     emails: [{ value: 'john@example.com', verified: true }],
     photos: [{ value: 'http://photo.url' }],
@@ -31,6 +32,8 @@ describe('auth/guards/google-strategy', () => {
     strategy.validate('token', 'refresh', mockProfile, done);
 
     expect(done).toHaveBeenCalledWith(null, {
+      provider: 'GOOGLE',
+      providerId: 'google-id',
       email: mockProfile.emails?.[0].value,
       firstName: mockProfile.name?.givenName,
       lastName: mockProfile.name?.familyName,

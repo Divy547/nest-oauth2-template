@@ -35,6 +35,8 @@ describe('auth/guards/github-strategy', () => {
     strategy.validate('token', 'refresh', mockProfile, done);
 
     expect(done).toHaveBeenCalledWith(null, {
+      provider: 'GITHUB',
+      providerId: '123456',
       email: mockProfile.emails?.[0].value,
       firstName: mockProfile.name?.givenName,
       lastName: mockProfile.name?.familyName,

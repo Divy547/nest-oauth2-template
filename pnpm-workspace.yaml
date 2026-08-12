@@ -1,0 +1,9 @@
+allowBuilds:
+  '@nestjs/core': true
+  '@prisma/engines': true
+  '@swc/core': true
+  cpu-features: true
+  nestjs-pino: true
+  prisma: true
+  protobufjs: true
+  ssh2: true

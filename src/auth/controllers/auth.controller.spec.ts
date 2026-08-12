@@ -1,9 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
 import { ConfigService } from '../../config/services/config.service';
-import { Response } from 'express';
-import { UserInterface } from '../interfaces/user.interface';
-import { CustomRequest } from '../types/request.types';
+import { Request, Response } from 'express';
+import { OAuthProfile } from '../interfaces/oauth-profile.interface';
 import { AuthService } from '../services/auth.service';
 
 describe('auth/controllers/auth-controller', () => {
@@ -23,6 +22,8 @@ describe('auth/controllers/auth-controller', () => {
           provide: AuthService,
           useValue: {
             redirectToAuthUrl: jest.fn(),
+            logout: jest.fn(),
+            refresh: jest.fn(),
           },
         },
       ],
@@ -37,14 +38,16 @@ describe('auth/controllers/auth-controller', () => {
   });
 
   describe('googleAuthRedirect', () => {
-    it('should redirect with user email', async () => {
-      const mockUser: UserInterface = {
-        email: 'test@example.com',
-        firstName: 'Test',
+    it('should pass Google OAuth profile to redirectToAuthUrl', async () => {
+      const mockProfile: OAuthProfile = {
+        provider: 'GOOGLE',
+        providerId: 'google-123',
+        email: 'google@example.com',
+        firstName: 'Google',
         lastName: 'User',
         picture: 'pic.jpg',
       };
-      const req = { user: mockUser } as CustomRequest;
+      const req = { user: mockProfile } as unknown as Request;
       const res = {
         redirect: jest.fn(),
       } as unknown as Response;
@@ -52,19 +55,71 @@ describe('auth/controllers/auth-controller', () => {
       await controller.googleAuthRedirect(req, res);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(authService.redirectToAuthUrl).toHaveBeenCalledWith(req, res);
+      expect(authService.redirectToAuthUrl).toHaveBeenCalledWith(
+        mockProfile,
+        res,
+      );
     });
+  });
 
-    it('should redirect with undefined if user is missing', async () => {
-      const req = { user: undefined } as CustomRequest;
+  describe('githubAuthRedirect', () => {
+    it('should pass GitHub OAuth profile to redirectToAuthUrl', async () => {
+      const mockProfile: OAuthProfile = {
+        provider: 'GITHUB',
+        providerId: 'github-456',
+        email: 'github@example.com',
+        firstName: 'GitHub',
+        lastName: 'User',
+        picture: 'pic.jpg',
+      };
+      const req = { user: mockProfile } as unknown as Request;
       const res = {
         redirect: jest.fn(),
       } as unknown as Response;
 
-      await controller.googleAuthRedirect(req, res);
+      await controller.githubAuthRedirect(req, res);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(authService.redirectToAuthUrl).toHaveBeenCalledWith(req, res);
+      expect(authService.redirectToAuthUrl).toHaveBeenCalledWith(
+        mockProfile,
+        res,
+      );
+    });
+  });
+
+  describe('refresh', () => {
+    it('should call authService.refresh with request and response', async () => {
+      const req = {
+        cookies: { REFRESH_TOKEN: 'raw-refresh-token' },
+      } as unknown as Request;
+      const res = {
+        cookie: jest.fn(),
+      } as unknown as Response;
+
+      (authService.refresh as jest.Mock).mockResolvedValueOnce({
+        message: 'Token refreshed successfully',
+      });
+
+      const result = await controller.refresh(req, res);
+
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(authService.refresh).toHaveBeenCalledWith(req, res);
+      expect(result).toEqual({ message: 'Token refreshed successfully' });
+    });
+  });
+
+  describe('logout', () => {
+    it('should call authService.logout with sessionId and response', async () => {
+      const mockSessionId = 'test-session-123';
+      const req = { sessionId: mockSessionId } as unknown as Request;
+      const res = {
+        clearCookie: jest.fn(),
+      } as unknown as Response;
+
+      await controller.logout(req, res);
+
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(authService.logout).toHaveBeenCalledWith(mockSessionId, res);
     });
   });
 });
